@@ -1,0 +1,667 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>闲置物品公告板</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+        }
+
+        header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+
+        .btn {
+            background: #ff6b6b;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 25px;
+            font-size: 1em;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0,0,0,0.3);
+        }
+
+        .btn-secondary {
+            background: #4ecdc4;
+        }
+
+        .btn-danger {
+            background: #ff4757;
+            padding: 8px 16px;
+            font-size: 0.9em;
+        }
+
+        /* 发布表单模态框 */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.6);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            width: 90%;
+            max-width: 500px;
+            max-height: 90vh;
+            overflow-y: auto;
+            position: relative;
+        }
+
+        .modal-close {
+            position: absolute;
+            top: 15px;
+            right: 20px;
+            font-size: 1.5em;
+            cursor: pointer;
+            color: #999;
+        }
+
+        .modal-close:hover {
+            color: #333;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #333;
+        }
+
+        .form-group input,
+        .form-group textarea,
+        .form-group select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 1em;
+            transition: border-color 0.3s;
+        }
+
+        .form-group input:focus,
+        .form-group textarea:focus,
+        .form-group select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .form-group textarea {
+            resize: vertical;
+            min-height: 100px;
+        }
+
+        .price-input-group {
+            display: flex;
+            gap: 10px;
+        }
+
+        .price-input-group input {
+            flex: 1;
+        }
+
+        .free-checkbox {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-top: 10px;
+        }
+
+        .free-checkbox input {
+            width: auto;
+        }
+
+        /* 物品展示墙 */
+        .items-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 20px;
+        }
+
+        .item-card {
+            background: white;
+            border-radius: 15px;
+            overflow: hidden;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            transition: transform 0.3s ease;
+        }
+
+        .item-card:hover {
+            transform: translateY(-5px);
+        }
+
+        .item-image {
+            width: 100%;
+            height: 200px;
+            object-fit: cover;
+            background: #f5f5f5;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #999;
+            font-size: 3em;
+        }
+
+        .item-image img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .item-content {
+            padding: 20px;
+        }
+
+        .item-title {
+            font-size: 1.2em;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 10px;
+        }
+
+        .item-description {
+            color: #666;
+            font-size: 0.95em;
+            line-height: 1.5;
+            margin-bottom: 15px;
+            display: -webkit-box;
+            -webkit-line-clamp: 3;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+
+        .item-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .item-price {
+            font-size: 1.3em;
+            font-weight: 700;
+        }
+
+        .item-price.free {
+            color: #4ecdc4;
+        }
+
+        .item-price.paid {
+            color: #ff6b6b;
+        }
+
+        .item-seller {
+            font-size: 0.85em;
+            color: #999;
+        }
+
+        .item-date {
+            font-size: 0.8em;
+            color: #aaa;
+            margin-top: 10px;
+        }
+
+        .empty-state {
+            text-align: center;
+            color: white;
+            padding: 60px 20px;
+        }
+
+        .empty-state h2 {
+            font-size: 1.8em;
+            margin-bottom: 15px;
+        }
+
+        .empty-state p {
+            opacity: 0.9;
+            margin-bottom: 25px;
+        }
+
+        .stats {
+            background: rgba(255,255,255,0.2);
+            padding: 15px 25px;
+            border-radius: 10px;
+            display: inline-block;
+            margin-bottom: 20px;
+        }
+
+        .stats span {
+            margin: 0 15px;
+        }
+
+        .filter-bar {
+            background: white;
+            padding: 15px 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        .filter-bar select {
+            padding: 8px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 0.95em;
+        }
+
+        .filter-bar input {
+            padding: 8px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 0.95em;
+            flex: 1;
+            min-width: 200px;
+        }
+
+        @media (max-width: 768px) {
+            header h1 {
+                font-size: 1.8em;
+            }
+
+            .items-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .filter-bar {
+                flex-direction: column;
+            }
+
+            .filter-bar input {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>📋 闲置物品公告板</h1>
+            <p>分享你的闲置，让物品找到新主人</p>
+        </header>
+
+        <div class="stats">
+            <span>📦 总计：<strong id="totalCount">0</strong> 件</span>
+            <span>🆓 免费：<strong id="freeCount">0</strong> 件</span>
+            <span>💰 出售：<strong id="paidCount">0</strong> 件</span>
+        </div>
+
+        <div style="text-align: center; margin-bottom: 20px;">
+            <button class="btn" onclick="openModal()">➕ 发布闲置</button>
+        </div>
+
+        <div class="filter-bar">
+            <input type="text" id="searchInput" placeholder="🔍 搜索物品..." oninput="filterItems()">
+            <select id="filterType" onchange="filterItems()">
+                <option value="all">全部</option>
+                <option value="free">免费</option>
+                <option value="paid">出售</option>
+            </select>
+            <select id="sortBy" onchange="filterItems()">
+                <option value="newest">最新优先</option>
+                <option value="oldest">最早优先</option>
+                <option value="price-low">价格从低到高</option>
+                <option value="price-high">价格从高到低</option>
+            </select>
+        </div>
+
+        <div class="items-grid" id="itemsGrid">
+            <!-- 物品卡片将在这里动态生成 -->
+        </div>
+
+        <div class="empty-state" id="emptyState" style="display: none;">
+            <h2>🎉 还没有物品</h2>
+            <p>成为第一个发布闲置的人吧！</p>
+            <button class="btn" onclick="openModal()">➕ 发布闲置</button>
+        </div>
+    </div>
+
+    <!-- 发布表单模态框 -->
+    <div class="modal" id="publishModal">
+        <div class="modal-content">
+            <span class="modal-close" onclick="closeModal()">&times;</span>
+            <h2 style="margin-bottom: 20px; color: #333;">📝 发布闲置物品</h2>
+            <form id="publishForm" onsubmit="publishItem(event)">
+                <div class="form-group">
+                    <label for="itemName">物品名称 *</label>
+                    <input type="text" id="itemName" required placeholder="例如：闲置自行车">
+                </div>
+
+                <div class="form-group">
+                    <label for="itemDescription">物品描述 *</label>
+                    <textarea id="itemDescription" required placeholder="描述物品的状态、品牌、使用情况等..."></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label for="itemPrice">价格 (元)</label>
+                    <div class="price-input-group">
+                        <input type="number" id="itemPrice" min="0" step="0.01" placeholder="0">
+                    </div>
+                    <div class="free-checkbox">
+                        <input type="checkbox" id="isFree" onchange="togglePriceInput()">
+                        <label for="isFree" style="margin: 0; font-weight: normal;">这是免费物品</label>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="itemContact">联系方式 *</label>
+                    <input type="text" id="itemContact" required placeholder="微信/电话/钉钉等">
+                </div>
+
+                <div class="form-group">
+                    <label for="itemImage">物品图片 (可选)</label>
+                    <input type="file" id="itemImage" accept="image/*" onchange="previewImage()">
+                    <div id="imagePreview" style="margin-top: 10px;"></div>
+                </div>
+
+                <button type="submit" class="btn" style="width: 100%;">✅ 发布</button>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // 初始化物品列表
+        let items = JSON.parse(localStorage.getItem('itemBoardItems')) || [];
+
+        // 页面加载时渲染物品
+        document.addEventListener('DOMContentLoaded', () => {
+            renderItems();
+            updateStats();
+        });
+
+        // 打开模态框
+        function openModal() {
+            document.getElementById('publishModal').classList.add('active');
+        }
+
+        // 关闭模态框
+        function closeModal() {
+            document.getElementById('publishModal').classList.remove('active');
+            document.getElementById('publishForm').reset();
+            document.getElementById('imagePreview').innerHTML = '';
+        }
+
+        // 切换价格输入
+        function togglePriceInput() {
+            const isFree = document.getElementById('isFree').checked;
+            const priceInput = document.getElementById('itemPrice');
+            priceInput.disabled = isFree;
+            if (isFree) {
+                priceInput.value = 0;
+            }
+        }
+
+        // 预览图片
+        function previewImage() {
+            const file = document.getElementById('itemImage').files[0];
+            const preview = document.getElementById('imagePreview');
+            
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    preview.innerHTML = `<img src="${e.target.result}" style="max-width: 100%; max-height: 200px; border-radius: 8px;">`;
+                };
+                reader.readAsDataURL(file);
+            }
+        }
+
+        // 发布物品
+        function publishItem(event) {
+            event.preventDefault();
+
+            const name = document.getElementById('itemName').value;
+            const description = document.getElementById('itemDescription').value;
+            const price = document.getElementById('isFree').checked ? 0 : parseFloat(document.getElementById('itemPrice').value) || 0;
+            const isFree = document.getElementById('isFree').checked;
+            const contact = document.getElementById('itemContact').value;
+            const imageFile = document.getElementById('itemImage').files[0];
+
+            const newItem = {
+                id: Date.now(),
+                name,
+                description,
+                price,
+                isFree,
+                contact,
+                image: null,
+                date: new Date().toISOString(),
+                seller: '用户' + Math.floor(Math.random() * 1000)
+            };
+
+            // 处理图片
+            if (imageFile) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    newItem.image = e.target.result;
+                    saveAndRender(newItem);
+                };
+                reader.readAsDataURL(imageFile);
+            } else {
+                saveAndRender(newItem);
+            }
+
+            closeModal();
+        }
+
+        // 保存并渲染
+        function saveAndRender(newItem) {
+            items.unshift(newItem);
+            localStorage.setItem('itemBoardItems', JSON.stringify(items));
+            renderItems();
+            updateStats();
+            alert('✅ 发布成功！');
+        }
+
+        // 删除物品
+        function deleteItem(id) {
+            if (confirm('确定要删除这个物品吗？')) {
+                items = items.filter(item => item.id !== id);
+                localStorage.setItem('itemBoardItems', JSON.stringify(items));
+                renderItems();
+                updateStats();
+            }
+        }
+
+        // 渲染物品列表
+        function renderItems() {
+            const grid = document.getElementById('itemsGrid');
+            const emptyState = document.getElementById('emptyState');
+
+            if (items.length === 0) {
+                grid.innerHTML = '';
+                emptyState.style.display = 'block';
+                return;
+            }
+
+            emptyState.style.display = 'none';
+            grid.innerHTML = items.map(item => `
+                <div class="item-card">
+                    <div class="item-image">
+                        ${item.image 
+                            ? `<img src="${item.image}" alt="${item.name}">`
+                            : '📦'
+                        }
+                    </div>
+                    <div class="item-content">
+                        <h3 class="item-title">${escapeHtml(item.name)}</h3>
+                        <p class="item-description">${escapeHtml(item.description)}</p>
+                        <div class="item-footer">
+                            <span class="item-price ${item.isFree ? 'free' : 'paid'}">
+                                ${item.isFree ? '🆓 免费' : '💰 ¥' + item.price.toFixed(2)}
+                            </span>
+                            <button class="btn btn-danger" onclick="deleteItem(${item.id})">删除</button>
+                        </div>
+                        <div class="item-seller" style="margin-top: 10px;">
+                            👤 ${escapeHtml(item.seller)} | 📞 ${escapeHtml(item.contact)}
+                        </div>
+                        <div class="item-date">
+                            📅 ${formatDate(item.date)}
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // 过滤和排序物品
+        function filterItems() {
+            const search = document.getElementById('searchInput').value.toLowerCase();
+            const filterType = document.getElementById('filterType').value;
+            const sortBy = document.getElementById('sortBy').value;
+
+            let filtered = items.filter(item => {
+                const matchSearch = item.name.toLowerCase().includes(search) || 
+                                   item.description.toLowerCase().includes(search);
+                const matchType = filterType === 'all' || 
+                                 (filterType === 'free' && item.isFree) ||
+                                 (filterType === 'paid' && !item.isFree);
+                return matchSearch && matchType;
+            });
+
+            // 排序
+            switch (sortBy) {
+                case 'newest':
+                    filtered.sort((a, b) => new Date(b.date) - new Date(a.date));
+                    break;
+                case 'oldest':
+                    filtered.sort((a, b) => new Date(a.date) - new Date(b.date));
+                    break;
+                case 'price-low':
+                    filtered.sort((a, b) => a.price - b.price);
+                    break;
+                case 'price-high':
+                    filtered.sort((a, b) => b.price - a.price);
+                    break;
+            }
+
+            // 临时渲染过滤后的结果
+            const grid = document.getElementById('itemsGrid');
+            if (filtered.length === 0) {
+                grid.innerHTML = '';
+                document.getElementById('emptyState').style.display = 'block';
+                document.getElementById('emptyState').innerHTML = `
+                    <h2>🔍 没有找到匹配的物品</h2>
+                    <p>试试其他搜索词或筛选条件</p>
+                `;
+            } else {
+                document.getElementById('emptyState').style.display = 'none';
+                grid.innerHTML = filtered.map(item => `
+                    <div class="item-card">
+                        <div class="item-image">
+                            ${item.image 
+                                ? `<img src="${item.image}" alt="${item.name}">`
+                                : '📦'
+                            }
+                        </div>
+                        <div class="item-content">
+                            <h3 class="item-title">${escapeHtml(item.name)}</h3>
+                            <p class="item-description">${escapeHtml(item.description)}</p>
+                            <div class="item-footer">
+                                <span class="item-price ${item.isFree ? 'free' : 'paid'}">
+                                    ${item.isFree ? '🆓 免费' : '💰 ¥' + item.price.toFixed(2)}
+                                </span>
+                                <button class="btn btn-danger" onclick="deleteItem(${item.id})">删除</button>
+                            </div>
+                            <div class="item-seller" style="margin-top: 10px;">
+                                👤 ${escapeHtml(item.seller)} | 📞 ${escapeHtml(item.contact)}
+                            </div>
+                            <div class="item-date">
+                                📅 ${formatDate(item.date)}
+                            </div>
+                        </div>
+                    </div>
+                `).join('');
+            }
+        }
+
+        // 更新统计
+        function updateStats() {
+            const total = items.length;
+            const free = items.filter(i => i.isFree).length;
+            const paid = items.filter(i => !i.isFree).length;
+
+            document.getElementById('totalCount').textContent = total;
+            document.getElementById('freeCount').textContent = free;
+            document.getElementById('paidCount').textContent = paid;
+        }
+
+        // 格式化日期
+        function formatDate(isoString) {
+            const date = new Date(isoString);
+            return date.toLocaleDateString('zh-CN', {
+                year: 'numeric',
+                month: '2-digit',
+                day: '2-digit',
+                hour: '2-digit',
+                minute: '2-digit'
+            });
+        }
+
+        // HTML 转义
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // 点击模态框外部关闭
+        document.getElementById('publishModal').addEventListener('click', function(e) {
+            if (e.target === this) {
+                closeModal();
+            }
+        });
+    </script>
+</body>
+</html>
